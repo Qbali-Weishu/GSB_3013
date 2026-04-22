@@ -303,6 +303,30 @@ def is_likely_noise(para):
     if len(matches) >= 2:
         return True
     
+    # 检查标签云/热门标签列表
+    # 例如："JavaScript\nPython\n前端开发\n后端架构" 或 "JavaScript Python 前端开发"
+    tag_keywords = [
+        'JavaScript', 'Python', 'Java', 'C++', 'C#', 'Go', 'Rust', 'PHP', 'Ruby', 'Swift',
+        '前端开发', '后端架构', '人工智能', '机器学习', '深度学习', '数据分析', '数据科学',
+        '云计算', '大数据', '网络安全', '移动开发', 'Web开发', '数据库', 'DevOps',
+        '微信', '微博', 'QQ', 'LinkedIn', 'Twitter', 'Facebook', 'GitHub'
+    ]
+    
+    # 检查是否包含多个标签关键词（至少3个）
+    tag_count = 0
+    for keyword in tag_keywords:
+        # 使用单词边界来匹配完整的单词/短语
+        if re.search(r'(^|\s|[\n，,])' + re.escape(keyword) + r'($|\s|[\n，,])', para):
+            tag_count += 1
+    
+    # 如果包含至少3个标签关键词，且段落不长于200字符，标记为噪声
+    if tag_count >= 3 and para_length <= 200:
+        # 但需要排除真正的正文（如果段落很长且有完整的句子）
+        # 检查是否有完整的句子（包含句号、问号、感叹号等）
+        has_complete_sentence = re.search(r'[。？！\.\?!]', para)
+        if not has_complete_sentence:
+            return True
+    
     return False
 
 
