@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
 批量测试所有测试样本
-验证 html_cleaner.py 的正文提取效果
+验证 html_cleaner.py 的正文提取效果（v5版本）
 """
 
 import os
 import sys
 from pathlib import Path
 
-# 添加当前目录到模块搜索路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from html_cleaner import (
-    extract_content_blocks,
+    extract_content_blocks_with_parser,
     extract_main_content_from_blocks,
     calculate_overall_stats,
     adaptive_threshold,
-    calculate_content_score
+    calculate_content_score,
+    clean_html
 )
 
 
@@ -35,15 +35,27 @@ def test_sample(file_path: str, expected_keywords: list = None) -> dict:
     with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
         html_content = f.read()
     
-    # 提取内容块
-    blocks = extract_content_blocks(html_content)
+    # 使用新API：直接调用 clean_html
+    main_content = clean_html(html_content, extract_content=True)
     
-    # 计算统计信息
-    stats = calculate_overall_stats(blocks)
-    threshold = adaptive_threshold(stats)
+    # 同时提取内容块用于统计
+    blocks = extract_content_blocks_with_parser(html_content)
     
-    # 提取正文
-    main_content = extract_main_content_from_blocks(blocks)
+    if blocks:
+        stats = calculate_overall_stats(blocks)
+        threshold = adaptive_threshold(stats)
+    else:
+        stats = {
+            'total_chinese': 0,
+            'total_chars': 0,
+            'overall_density': 0.0,
+            'median_density': 0.0,
+            'mean_density': 0.0,
+            'std_density': 0.0,
+            'valid_blocks': 0,
+            'densities': []
+        }
+        threshold = 0.0
     
     # 检查预期关键词
     keyword_check = {}
@@ -58,6 +70,8 @@ def test_sample(file_path: str, expected_keywords: list = None) -> dict:
         'total_chars': stats['total_chars'],
         'overall_density': stats['overall_density'],
         'median_density': stats['median_density'],
+        'mean_density': stats['mean_density'],
+        'std_density': stats['std_density'],
         'threshold': threshold,
         'main_content': main_content,
         'keyword_check': keyword_check,
@@ -79,6 +93,8 @@ def print_test_result(result: dict, show_content: bool = True):
     print(f"  全文总字符: {result['total_chars']}")
     print(f"  全文密度: {result['overall_density']:.2%}")
     print(f"  密度中位数: {result['median_density']:.2%}")
+    print(f"  密度均值: {result['mean_density']:.2%}")
+    print(f"  密度标准差: {result['std_density']:.4f}")
     print(f"  自适应阈值: {result['threshold']:.2%}")
     print()
     
@@ -148,7 +164,7 @@ def main():
     }
     
     print("=" * 80)
-    print("  HTML清理工具 - 批量测试报告")
+    print("  HTML清理工具 v5 - 批量测试报告")
     print("=" * 80)
     print()
     
